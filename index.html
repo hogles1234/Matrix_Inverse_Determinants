@@ -32,7 +32,11 @@ h1{font:700 clamp(24px,3.5vw,33.6px)/1.15 var(--ui);margin:0;letter-spacing:-.6p
 header p{margin:5.6px 0 0;max-width:528px;opacity:.92}
 #theme{font:inherit;color:#fff;background:#ffffff26;border:1px solid #ffffff66;border-radius:99px;padding:5.6px 14.4px;cursor:pointer}
 .layout{max-width:1248px;margin:0 auto;padding:32px 24px 64px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:960px){.layout{grid-template-columns:368px minmax(0,1fr);align-items:start}aside{position:sticky;top:16px}}
+@media(min-width:960px){.layout{grid-template-columns:368px minmax(0,1fr);align-items:start}aside{position:sticky;top:16px}
+  /* Linear System view: the input card spans the full width (results drop below it) so the equations have room */
+  .layout.wide{grid-template-columns:minmax(0,1fr)}.layout.wide aside{position:static}}
+.layout.wide #eqs{width:max-content;max-width:100%;margin:8px auto 0}   /* equations centred in the wide card */
+.layout.wide .eqrow{justify-content:center;gap:8px 12px}
 .card{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:20px 22.4px}
 h2{font:650 18.4px/1.3 var(--ui);margin:0 0 4px}h3{font:600 15.2px/1.4 var(--ui);margin:20.8px 0 6.4px}
 p{margin:4.8px 0;max-width:581px}.hint{font-size:13.6px;color:var(--muted)}
@@ -278,7 +282,7 @@ function setVals(a,b){const n=+sizeSel.value;
     let negative=false;try{negative=parseNum(v).n<0n}catch(x){}
     e.value=negative?negText(v):v;sysOps[k].value=negative?"−":"+"})}
 // layout: which input is on show. In Linear System view there is always an "= b", so the tick box is locked on.
-function layout(){const sys=$("vsys").checked;$("awrap").hidden=sys;$("sys").hidden=!sys;$("hasb").disabled=sys;if(sys)$("hasb").checked=true;$("bwrap").hidden=sys||!$("hasb").checked}
+function layout(){const sys=$("vsys").checked;document.querySelector(".layout").classList.toggle("wide",sys);$("awrap").hidden=sys;$("sys").hidden=!sys;$("hasb").disabled=sys;if(sys)$("hasb").checked=true;$("bwrap").hidden=sys||!$("hasb").checked}
 function onView(){const next=$("vsys").checked?"system":"matrix";if(next===curView)return;
   const v=getVals(curView);setVals(v.a,v.b);curView=next;layout();stale()}
 $("vmat").onchange=$("vsys").onchange=onView;
