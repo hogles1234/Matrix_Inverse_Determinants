@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Matrix Inverse by Determinants and Cofactors</title>
 <style>
-/* Palette: sage green + pastel pink, with plum ink as the extra colour. The + / − sign pattern of cofactors is
-   drawn in sage (+) and pink (−) everywhere, so the colours carry meaning. */
+/* Palette: sage green complement sila ng pink + pastel pink kasi favorite color ata ni sir lagi siyang nakapink eh*/
 :root{
   --bg:#f1f6ef;--panel:#fffafb;--ink:#33283a;--muted:#6f6577;--rule:#dfe6dc;
   --sage:#86a789;--sage-d:#3d5a40;--sage-s:#e2eee0;--pink:#f1bccb;--pink-d:#a23b5a;--pink-s:#fbe3ea;
@@ -47,8 +46,7 @@ select,.btn{font:500 14.4px var(--ui);padding:7.2px 12.8px;border:1px solid var(
 .controls input[type=text]{width:54.4px;padding:6.4px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;text-align:center}
 .btn.go{background:var(--sage-d);border-color:var(--sage-d);color:var(--panel)}.btn.go:hover{background:var(--pink-d);border-color:var(--pink-d);color:var(--panel)}
 .mat span.rep{opacity:.45}
-/* gag: the A⁻¹ button turns the whole page inverse (colours inverted + upside down); pressing it again puts it back.
-   The button sits outside #page, so it is never turned upside down. */
+/* gag: the A⁻¹ button turns the whole page inverse (colours inverted + upside down); pressing it again puts it back.*/
 #gag{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;font:500 13.6px var(--ui);padding:8px 16px;border:1px solid var(--sage);border-radius:99px;background:var(--panel);color:var(--sage-d);cursor:pointer}
 #gag:hover{background:var(--pink-s);border-color:var(--pink-d);color:var(--pink-d)}
 html.inversed{filter:invert(1) hue-rotate(180deg)}
