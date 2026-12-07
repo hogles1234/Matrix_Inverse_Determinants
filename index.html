@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matrix Inverse by Determinants and Cofactors</title>
+<style>
+/* Palette: sage green + pastel pink, with plum ink as the extra colour. The + / − sign pattern of cofactors is
+   drawn in sage (+) and pink (−) everywhere, so the colours carry meaning. */
+:root{
+  --bg:#f1f6ef;--panel:#fffafb;--ink:#33283a;--muted:#6f6577;--rule:#dfe6dc;
+  --sage:#86a789;--sage-d:#3d5a40;--sage-s:#e2eee0;--pink:#f1bccb;--pink-d:#a23b5a;--pink-s:#fbe3ea;
+  --pick:#4a3558;--ok:#2f7a4a;--ok-s:#dff0e3;--h1:#3d5a40;--h2:#7c9f80;--h3:#eaa9bc;color-scheme:light;
+  --math:"STIX Two Text","Cambria Math","Latin Modern Math",Georgia,serif;
+  --ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+:root[data-theme=dark]{
+  --bg:#182019;--panel:#222b24;--ink:#efe8f2;--muted:#b0a6b8;--rule:#36433a;
+  --sage:#8fb593;--sage-d:#b7d8ba;--sage-s:#2c3b2f;--pink:#7d4a5c;--pink-d:#f3b3c5;--pink-s:#41303a;
+  --pick:#d9c7ea;--ok:#8fd3a2;--ok-s:#27402f;--h1:#2c4a31;--h2:#436a49;--h3:#8a5568;color-scheme:dark;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#182019;--panel:#222b24;--ink:#efe8f2;--muted:#b0a6b8;--rule:#36433a;
+  --sage:#8fb593;--sage-d:#b7d8ba;--sage-s:#2c3b2f;--pink:#7d4a5c;--pink-d:#f3b3c5;--pink-s:#41303a;
+  --pick:#d9c7ea;--ok:#8fd3a2;--ok-s:#27402f;--h1:#2c4a31;--h2:#436a49;--h3:#8a5568;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--ui)}
+header{background:linear-gradient(115deg,var(--h1),var(--h2) 60%,var(--h3));color:#fff;padding:calc(24px + env(safe-area-inset-top)) 24px 25.6px;position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:10px;background:conic-gradient(var(--sage) 25%,var(--pink) 0 50%,var(--sage) 0 75%,var(--pink) 0) 0 0/20px 20px}
+header div{max-width:1248px;margin:0 auto;display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+h1{font:700 clamp(24px,3.5vw,33.6px)/1.15 var(--ui);margin:0;letter-spacing:-.6px}
+header p{margin:5.6px 0 0;max-width:528px;opacity:.92}
+#theme{font:inherit;color:#fff;background:#ffffff26;border:1px solid #ffffff66;border-radius:99px;padding:5.6px 14.4px;cursor:pointer}
+.layout{max-width:1248px;margin:0 auto;padding:32px 24px 64px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:960px){.layout{grid-template-columns:368px minmax(0,1fr);align-items:start}aside{position:sticky;top:16px}}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:20px 22.4px}
+h2{font:650 18.4px/1.3 var(--ui);margin:0 0 4px}h3{font:600 15.2px/1.4 var(--ui);margin:20.8px 0 6.4px}
+p{margin:4.8px 0;max-width:581px}.hint{font-size:13.6px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14.4px 0 16px}
+select,.btn{font:500 14.4px var(--ui);padding:7.2px 12.8px;border:1px solid var(--sage);background:var(--sage-s);color:var(--sage-d);border-radius:8px;cursor:pointer}
+.btn:hover,select:hover{background:var(--pink-s);border-color:var(--pink-d);color:var(--pink-d)}
+[hidden]{display:none!important}
+.controls input[type=text]{width:54.4px;padding:6.4px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;text-align:center}
+.btn.go{background:var(--sage-d);border-color:var(--sage-d);color:var(--panel)}.btn.go:hover{background:var(--pink-d);border-color:var(--pink-d);color:var(--panel)}
+.mat span.rep{opacity:.45}
+/* gag: the A⁻¹ button turns the whole page inverse (colours inverted + upside down); pressing it again puts it back.
+   The button sits outside #page, so it is never turned upside down. */
+#gag{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;font:500 13.6px var(--ui);padding:8px 16px;border:1px solid var(--sage);border-radius:99px;background:var(--panel);color:var(--sage-d);cursor:pointer}
+#gag:hover{background:var(--pink-s);border-color:var(--pink-d);color:var(--pink-d)}
+html.inversed{filter:invert(1) hue-rotate(180deg)}
+html.inversed #page{transform:rotate(180deg)}
+.mat input.e,.eqrow input.e,.cof button.e{box-shadow:0 0 0 3px var(--pick)}   /* the row or column the determinant is expanded along */
+.mat input.e,.eqrow input.e{border-color:var(--pick)}
+td.add{background:var(--sage-s)}td.sub{background:var(--pink-s)}
+label.tg{display:flex;gap:6.4px;align-items:center;font-size:13.6px;color:var(--muted)}
+:focus-visible{outline:3px solid var(--pick);outline-offset:2px}
+.mat{position:relative;display:inline-grid;gap:6.4px 14.4px;padding:8.8px 17.6px;font:19.2px/1.2 var(--math);align-items:center;justify-items:center;vertical-align:middle}
+.mat::before,.mat::after{content:"";position:absolute;top:0;bottom:0;width:8px;border:2px solid var(--ink)}
+.mat::before{left:0;border-right:0}.mat::after{right:0;border-left:0}
+.mat.in{gap:6.4px 8px}
+.mat input,.eqrow input{width:57.6px;height:40px;text-align:center;font:16.8px var(--math);color:var(--ink);border:1px solid var(--rule);border-radius:6px;background:var(--panel)}
+.mat input.x,.eqrow input.x{background:var(--pink-s);border-color:var(--pink);color:var(--pink-d)}
+.mat input.k,.eqrow input.k{background:var(--sage-s);border-color:var(--sage)}
+.mat input.p,.eqrow input.p{background:var(--pick);border-color:var(--pick);color:var(--panel)}
+.mat .s0,.mat .s1{min-width:41.6px;padding:3.2px 7.2px;border-radius:6px;text-align:center}
+.mat .s0{background:var(--sage-s)}.mat .s1{background:var(--pink-s)}
+.fr{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15;font-size:17.66px}
+.fr i{font-style:normal;padding:0 3.5px}.fr i:first-child{border-bottom:1.5px solid currentColor}
+/* the two input views: Matrix | Linear System, and the equation rows of the second one */
+.seg{display:inline-flex;position:relative;border:1px solid var(--sage);border-radius:99px;overflow:hidden;margin:3.2px 0 11.2px}
+.seg label{padding:5.6px 15.2px;cursor:pointer;font:500 14.08px var(--ui);color:var(--sage-d)}
+.seg label:has(input:checked){background:var(--sage-d);color:var(--panel)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:focus-visible){outline:3px solid var(--pick);outline-offset:-3px}
+/* each equation is a row of fixed-width "terms" (sign slot | coefficient | variable), so a long equation wraps between terms
+   and the columns line up from one equation to the next. The last term holds the "=" and the right-hand side. */
+.eqrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 4px;margin:0;padding:10px 0;border-bottom:1px solid var(--rule);font:17.6px var(--math)}
+.eqrow:first-child{padding-top:0}.eqrow:last-child{border-bottom:0;padding-bottom:0}
+.term{display:grid;grid-template-columns:46px 51.2px 18px;align-items:center;gap:4px}
+.term .op{text-align:right}
+.eqrow input{width:51.2px;height:36.8px}
+.eqrow select{width:46px;padding:4.8px 4.8px;font-size:15.2px}
+.eqrow .vn{font:italic 16.8px var(--math);color:var(--sage-d)}
+.eq{display:flex;flex-wrap:wrap;gap:9.6px 16px;align-items:center;font:19.2px var(--math);margin:9.6px 0}
+.scroll{overflow-x:auto}
+.step{display:grid;grid-template-columns:38.4px minmax(0,1fr);gap:0 16px}
+.num{width:38.4px;height:38.4px;border-radius:50%;background:var(--sage-d);color:var(--panel);font:600 17.6px/38.4px var(--ui);text-align:center}
+.step:nth-of-type(even) .num{background:var(--pink-d)}
+main>*+*{margin-top:20px}
+.summary{display:flex;flex-wrap:wrap;gap:12.8px 22.4px;align-items:center}
+.chip{font:600 13.6px var(--ui);padding:4px 11.2px;border-radius:99px}
+.chip.ok{background:var(--ok-s);color:var(--ok)}.chip.bad{background:var(--pink-s);color:var(--pink-d)}
+.det{font:21.6px var(--math)}
+table{border-collapse:collapse;font:16.8px var(--math);width:100%;max-width:640px}
+th,td{padding:6.4px 12.8px 6.4px 0;border-bottom:1px solid var(--rule);text-align:left}
+th{font:600 12.8px var(--ui);color:var(--muted)}
+.cof button{all:unset;cursor:pointer;display:block}
+.cof button[aria-pressed=true]{background:var(--pick)!important;color:var(--panel)}
+.cof button:focus-visible{outline:3px solid var(--pick)}
+.detail{background:var(--sage-s);border-radius:10px;padding:12.8px 16px;margin-top:12.8px}
+.verdict{border-radius:10px;padding:11.2px 16px;margin-top:12.8px;font-weight:500}
+.verdict.ok{background:var(--ok-s);color:var(--ok)}.verdict.bad{background:var(--pink-s);color:var(--pink-d)}
+.err{color:var(--pink-d);font-weight:600;min-height:24px}
+.tick{color:var(--ok);font:600 14.4px var(--ui)}.cross{color:var(--pink-d);font:600 14.4px var(--ui)}
+footer{max-width:1248px;margin:0 auto;padding:0 24px 32px;color:var(--muted);font-size:13.6px}
+@media print{aside .controls,.hint,#theme,#gag{display:none}aside{position:static}header{background:none;color:var(--ink)}}
+</style>
+</head>
+<body>
+<div id="page">
+<header><div>
+  <section><h1>Matrix Inverse by Determinants and Cofactors</h1>
+  <p>Enter a square matrix A (or a linear system) and press Solve. The page finds the determinant (cofactor expansion, plus the basket method if you tick it), the minors and cofactors, the adjugate and the inverse, verifies the inverse, and can use it to solve Ax = b.</p></section>
+  <button id="theme" type="button" aria-label="Switch light and dark mode">Light / dark</button>
+</div></header>
+
+<div class="layout">
+  <aside class="card" aria-labelledby="in-h">
+    <h2 id="in-h">Input</h2>
+    <p class="hint">Numbers only: digits, a minus sign, a decimal point and / for fractions such as −3/4 (up to 4 digits and 2 decimals). Type it as a matrix or as a linear system, then press Solve.</p>
+    <div class="seg" role="group" aria-label="Input view"><label><input type="radio" name="view" id="vmat" checked> Matrix</label><label><input type="radio" name="view" id="vsys"> Linear System</label></div>
+    <div class="controls">
+      <label for="size" class="hint">Size</label>
+      <select id="size"><option>2</option><option selected>3</option><option>4</option><option>5</option></select>
+      <button class="btn" id="example" type="button">Randomize</button>
+      <button class="btn" id="clear" type="button">Clear</button>
+      <button class="btn go" id="solve" type="button">Solve</button>
+    </div>
+    <div class="controls">
+      <span class="hint">Range</span><input type="text" id="rmin" value="-9" inputmode="numeric" aria-label="Smallest random number"><span class="hint">to</span><input type="text" id="rmax" value="9" inputmode="numeric" aria-label="Largest random number">
+      <label class="tg"><input type="checkbox" id="rdec"> Random decimals</label>
+      <label class="tg"><input type="checkbox" id="rinv" checked> Always invertible</label>
+    </div>
+    <div class="controls">
+      <label class="tg"><input type="checkbox" id="hasb"> Include = b (solve Ax = b)</label>
+      <label class="tg"><input type="checkbox" id="bask" checked> Show basket method</label>
+      <label class="tg"><input type="checkbox" id="dec"> Show decimals</label>
+    </div>
+    <div class="scroll" id="awrap"><div class="eq"><span>A =</span><div id="grid" class="mat in" role="group" aria-label="Entries of matrix A"></div></div></div>
+    <div class="scroll" id="bwrap" hidden><div class="eq"><span>b =</span><div id="bgrid" class="mat in" role="group" aria-label="Right-hand side b"></div></div></div>
+    <div class="scroll" id="sys" hidden><div id="eqs" role="group" aria-label="System of linear equations"></div></div>
+    <div id="msg" class="err" role="alert"></div>
+  </aside>
+  <main id="out" aria-live="polite"></main>
+</div>
+<footer>det(A) = Σ aᵢⱼ·Cᵢⱼ, Cᵢⱼ = (−1)ⁱ⁺ʲ·Mᵢⱼ, adj(A) = Cᵀ, A⁻¹ = adj(A) / det(A). Sage cells are + positions, pink cells are − positions. All arithmetic uses exact fractions.</footer>
+</div>
+<button id="gag" type="button" title="Inverse the whole page">A⁻¹ the page</button>
+
+<script>
+"use strict";
+/*
+  PAANO GUMAGANA YUNG SYSTEM!
+
+  Goal: take a square matrix A and show, step by step, its determinant, minors, cofactors, adjugate and inverse,
+  then verify the inverse. Optionally it also solves Ax = b with x = A⁻¹b.
+
+  THE IDEAS
+    Minor M_ij     the determinant of the matrix left after deleting row i and column j of A.
+    Cofactor C_ij  C_ij = (−1)^(i+j) · M_ij  (the + − + − checkerboard of signs).
+    Determinant    cofactor expansion: |A| = a_i1·C_i1 + a_i2·C_i2 + ... along any row i (or column).
+                   For 3×3 there is also the basket method (diagonals), which must give the same number.
+    Adjugate       adj(A) = the transpose of the cofactor matrix.
+    Inverse        A⁻¹ = adj(A) / |A|, only possible when |A| is not 0.
+    Verification   A·A⁻¹ and A⁻¹·A must both be the identity matrix (the program checking its own answer).
+
+  THE FLOW
+    the user types (as a matrix or as a linear system) or presses Randomize -> the page shows "Ready"
+    the user presses Solve -> compute() reads the boxes, does all the maths, and writes the steps into the page as HTML
+    the user changes a box -> the old result is hidden until Solve is pressed again
+
+  THE CODE IN ORDER
+    fractions (exact numbers) -> showing numbers -> linear algebra helpers -> the input boxes and what they accept -> Randomize
+    -> choosing a cofactor -> basket method -> compute() -> light/dark mode and start-up
+*/
+const $=id=>document.getElementById(id);   // a shorter way to write document.getElementById
+/* exact fractions: numerator and denominator as BigInt, always in lowest terms */
+// gcd = greatest common divisor (largest number dividing both). It is used to cancel fractions: 6/4 -> 3/2.
+const gcd=(a,b)=>{a=a<0n?-a:a;b=b<0n?-b:b;while(b){[a,b]=[b,a%b]}return a};
+// F(n,d) builds a fraction {n: top, d: bottom} from BigInts (whole numbers of any size, written like 5n).
+// It keeps the bottom positive and always cancels, so equal values look identical.
+const F=(n,d=1n)=>{if(d<0n){n=-n;d=-d}const g=gcd(n,d)||1n;return{n:n/g,d:d/g}};
+// the school rules for fractions: a/b + c/d = (ad + cb)/bd, a/b × c/d = ac/bd, a/b ÷ c/d = ad/bc
+const add=(a,b)=>F(a.n*b.d+b.n*a.d,a.d*b.d),mul=(a,b)=>F(a.n*b.n,a.d*b.d);
+const neg=a=>F(-a.n,a.d),div=(a,b)=>F(a.n*b.d,a.d*b.n),isZero=a=>a.n===0n;
+const ZERO=F(0n),ONE=F(1n),eq=(a,b)=>a.n===b.n&&a.d===b.d;
+
+// turns what was typed ("3", "-2.5", "3/4") into an exact fraction, or stops with a friendly message
+function parseNum(s){            // "3", "-2.5", "3/4" -> fraction
+  s=s.trim().replace("−","-");if(s==="")return ZERO;
+  const bad=()=>Error("“"+s+"” is not a number. Use values like 3, −2.5 or 3/4.");
+  const part=t=>{const m=/^([+-]?)(\d*)(?:\.(\d+))?$/.exec(t.trim());if(!m||(m[2]===""&&!m[3]))throw bad();
+    const f=m[3]||"";let n=BigInt((m[2]||"0")+f);if(m[1]==="-")n=-n;return F(n,10n**BigInt(f.length))};
+  const p=s.split("/");if(p.length>2)throw bad();if(p.length===1)return part(p[0]);
+  const d=part(p[1]);if(isZero(d))throw Error("“"+s+"” divides by zero.");return div(part(p[0]),d)}
+
+/* showing numbers: stacked fractions, or decimals when ticked */
+let dec=false;
+// sg = signed whole number with a proper minus sign.  html = how a number is drawn (whole number, stacked fraction or decimal)
+const sg=n=>n<0n?"−"+(-n):""+n;
+const html=a=>a.d===1n?sg(a.n):dec?(Math.round(Number(a.n)/Number(a.d)*1e4)/1e4+"").replace("-","−"):`<span class="fr"><i>${sg(a.n)}</i><i>${a.d}</i></span>`;
+// paren puts brackets around negative numbers so products read clearly: (−3)·(2)
+const paren=a=>a.n<0n?"("+html(a)+")":html(a);
+// cells=true makes a clickable cofactor grid; each cell is tinted by its sign (sage +, pink −)
+const matHTML=(M,cells)=>`<div class="mat${cells?" cof":""}" style="grid-template-columns:repeat(${M[0].length},auto)">${M.flatMap((r,i)=>r.map((x,j)=>cells
+  ?`<button type="button" class="s${(i+j)%2}" data-i="${i}" data-j="${j}" aria-pressed="false" aria-label="Cofactor C${i+1}${j+1}">${html(x)}</button>`
+  :`<span>${html(x)}</span>`)).join("")}</div>`;
+
+/* linear algebra */
+// minorMat: the matrix left after deleting row i and column j
+const minorMat=(M,i,j)=>M.filter((_,r)=>r!==i).map(r=>r.filter((_,c)=>c!==j));
+// det: the determinant by cofactor expansion along the first row (it calls itself on smaller and smaller minors)
+function det(M){const n=M.length;if(n===1)return M[0][0];let s=ZERO;
+  for(let j=0;j<n;j++){if(isZero(M[0][j]))continue;const m=det(minorMat(M,0,j));s=add(s,mul(M[0][j],j%2?neg(m):m))}return s}
+// transpose swaps rows and columns; multiply is the usual row-times-column matrix product; identity is 1s on the diagonal
+const transpose=M=>M[0].map((_,j)=>M.map(r=>r[j]));
+const multiply=(A,B)=>A.map(r=>B[0].map((_,j)=>r.reduce((s,v,k)=>add(s,mul(v,B[k][j])),ZERO)));
+const identity=n=>Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?ONE:ZERO));
+
+/* input grid, saved in this browser so a reload keeps the matrix */
+// grid = the boxes for A, sizeSel = the size drop-down, out = where results are written, msg = the red message line
+const grid=$("grid"),sizeSel=$("size"),out=$("out"),msg=$("msg");
+let S=null,sel=[0,0],ex="r0";   // S = last result, sel = chosen cofactor, ex = expansion line (r0 = row 1, c1 = column 2)
+// Nothing is solved while the user types. The result only appears on Solve (or Enter in a box).
+// "solved" is true while a result is on screen; changing any box puts the page back to the prompt.
+let solved=false;
+function showPrompt(){solved=false;S=null;msg.textContent="";[...grid.children,...sysA].forEach(el=>el.className="");out.innerHTML=`<div class="card"><h2>Ready</h2><p>Enter a matrix, or press Randomize, then press <b>Solve</b> to see the working.</p></div>`}
+function stale(){save();if(solved)showPrompt()}   // an input changed: save it, hide the old (now wrong) result
+/* what the boxes accept */
+// Letters and other symbols are refused the moment they are typed: the box goes back to what it held before, and a
+// short red message says why. A number may have an optional minus at the very start, up to 4 digits, an optional
+// decimal point with up to 2 decimals, and optionally one "/" for a fraction (the bottom part has no minus).
+const NUMPART=/^-?\d{0,4}(\.\d{0,2})?$/,DENPART=/^\d{0,4}(\.\d{0,2})?$/,INTRULE=/^-?\d{0,4}$/;
+// okText: is this text still a valid beginning of a number? ("3/" and "-" are fine while the user is still typing)
+function okText(t,kind){if(kind==="int")return INTRULE.test(t);const p=t.split("/");return p.length<=2&&NUMPART.test(p[0])&&(p.length===1||DENPART.test(p[1]))}
+// whyNot: finds the rule that was broken, so the message can say which one
+function whyNot(t,kind){
+  if(kind==="int")return/[^-\d]/.test(t)?"The range takes whole numbers only: digits and a minus sign.":/\d{5}/.test(t)?"At most 4 digits.":"A minus sign can only go at the very start.";
+  if(/[^-\d./]/.test(t))return"Only numbers are allowed here: digits, a minus sign, a decimal point and / for a fraction. Letters and other symbols are not accepted.";
+  if((t.match(/\//g)||[]).length>1)return"Only one / is allowed (a fraction like 3/4).";
+  const p=t.split("/");
+  if(p.some(x=>(x.match(/\./g)||[]).length>1))return"Only one decimal point per number.";
+  if(p.some((x,i)=>x.lastIndexOf("-")>0||(i===1&&x.includes("-"))))return"A minus sign can only go at the very start of a number (and not in the bottom of a fraction).";
+  if(p.some(x=>/\d{5}/.test(x)))return"At most 4 digits before the decimal point.";
+  if(p.some(x=>/\.\d{3}/.test(x)))return"At most 2 decimal places.";
+  return"That is not a valid number."}
+// warn shows a message under the input for a few seconds
+let warnTimer;
+function warn(t){msg.textContent=t;clearTimeout(warnTimer);warnTimer=setTimeout(()=>{if(msg.textContent===t)msg.textContent=""},4000)}
+// guard: called after every key press or paste in a box. A typed "−" becomes "-". If the new text breaks the rules,
+// put back the last good text (el.last) and warn. Returns true when the text is fine.
+function guard(el,kind){const t=el.value.replace("−","-");if(t!==el.value)el.value=t;
+  if(okText(t,kind)){el.last=t;return true}
+  el.value=el.last||"";warn(whyNot(t,kind));return false}
+// every number box: checks what is typed, selects its text on focus (and remembers it as the last good text), Enter = Solve
+const wire=(el,kind)=>{el.addEventListener("focus",()=>{el.last=el.value;el.select()});el.addEventListener("input",()=>{if(guard(el,kind))stale()});el.addEventListener("keydown",e=>{if(e.key==="Enter")compute()})};
+// the two range boxes for Randomize follow the same idea, with whole numbers only
+["rmin","rmax"].forEach(id=>{const el=$(id);el.addEventListener("focus",()=>{el.last=el.value});el.addEventListener("input",()=>{if(guard(el,"int"))save()})});
+const bgrid=$("bgrid"),vals_=g=>[...g.children].map(e=>e.value);
+
+/* two ways to type the same problem */
+// Matrix view: the sign of a number lives inside the number (−3).
+// Linear System view: each term after the first has a + / − box and a positive number, like "2x + 2y − 1z = −8".
+// Both views always hold the same problem. When the view is switched, setVals copies the numbers across and moves the
+// signs between the numbers and the + / − boxes.
+const NAMES=["x","y","z","w","v"];
+const eqs=$("eqs");let sysA=[],sysOps=[],sysB=[],curView="matrix";   // the equation-row boxes, in reading order
+// negText("3/4") -> "-3/4" and back; zero and half-typed boxes are left alone
+const negText=s=>{try{if(isZero(parseNum(s)))return s}catch(e){return s}const t=s.trim().replace("−","-");return t.startsWith("-")?t.slice(1):"-"+t};
+// getVals(view): the problem as the real (signed) texts, read from the Matrix boxes or from the equation rows
+function getVals(view){const n=+sizeSel.value;
+  if(view==="system")return{a:sysA.map((el,k)=>k%n&&sysOps[k].value==="−"?negText(el.value):el.value),b:sysB.map(e=>e.value)};
+  return{a:vals_(grid),b:vals_(bgrid)}}
+// setVals(a,b): write the problem into BOTH views (the equation rows get positive numbers and put the − in the box)
+function setVals(a,b){const n=+sizeSel.value;
+  [...grid.children].forEach((e,k)=>e.value=a[k]);[...bgrid.children].forEach((e,k)=>e.value=b[k]);sysB.forEach((e,k)=>e.value=b[k]);
+  sysA.forEach((e,k)=>{const v=String(a[k]);if(k%n===0){e.value=v;return}
+    let negative=false;try{negative=parseNum(v).n<0n}catch(x){}
+    e.value=negative?negText(v):v;sysOps[k].value=negative?"−":"+"})}
+// layout: which input is on show. In Linear System view there is always an "= b", so the tick box is locked on.
+function layout(){const sys=$("vsys").checked;$("awrap").hidden=sys;$("sys").hidden=!sys;$("hasb").disabled=sys;if(sys)$("hasb").checked=true;$("bwrap").hidden=sys||!$("hasb").checked}
+function onView(){const next=$("vsys").checked?"system":"matrix";if(next===curView)return;
+  const v=getVals(curView);setVals(v.a,v.b);curView=next;layout();stale()}
+$("vmat").onchange=$("vsys").onchange=onView;
+
+const save=()=>{try{const g=getVals(curView);localStorage.setItem("mc11",JSON.stringify({n:+sizeSel.value,v:g.a,b:g.b,view:curView,hasb:$("hasb").checked,bask:$("bask").checked,dec,ex,rmin:$("rmin").value,rmax:$("rmax").value,rdec:$("rdec").checked,rinv:$("rinv").checked}))}catch(e){}};
+// buildGrid draws n×n boxes for A (and n boxes for b), filled with vals / bvals or with 0
+function buildGrid(vals,bvals){
+  const n=+sizeSel.value;grid.style.gridTemplateColumns=`repeat(${n},auto)`;grid.innerHTML="";sel=[0,0];
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const el=document.createElement("input");
+    el.type="text";el.inputMode="decimal";el.autocomplete="off";el.value=vals?vals[i*n+j]:"0";
+    el.setAttribute("aria-label",`a row ${i+1}, column ${j+1}`);
+    wire(el);grid.appendChild(el)}
+  bgrid.style.gridTemplateColumns="auto";bgrid.innerHTML="";     // the right-hand side b: one box per equation
+  for(let i=0;i<n;i++){const el=document.createElement("input");el.type="text";el.inputMode="decimal";el.autocomplete="off";
+    el.value=bvals?bvals[i]:"0";el.setAttribute("aria-label",`b row ${i+1}`);
+    wire(el);bgrid.appendChild(el)}
+  // the same problem as equation rows: [a] x + [a] y ... = [b]
+  eqs.innerHTML="";sysA=[];sysOps=[];sysB=[];
+  const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
+  const field=(label)=>{const el=mk("input");el.type="text";el.inputMode="decimal";el.autocomplete="off";el.setAttribute("aria-label",label);wire(el);return el};
+  for(let i=0;i<n;i++){const row=mk("div","eqrow");
+    for(let j=0;j<n;j++){const term=mk("span","term");
+      if(j>0){const o=mk("select");o.innerHTML="<option>+</option><option>−</option>";o.setAttribute("aria-label",`sign before term ${j+1}, equation ${i+1}`);
+        o.addEventListener("change",stale);sysOps[i*n+j]=o;term.appendChild(o)}
+      else term.appendChild(mk("span"));   // empty sign slot keeps the first term aligned with the others
+      const a=field(`equation ${i+1}, coefficient of ${NAMES[j]}`);sysA.push(a);term.appendChild(a);term.appendChild(mk("i","vn",NAMES[j]));row.appendChild(term)}
+    const last=mk("span","term");last.appendChild(mk("span","op","="));
+    const b=field(`equation ${i+1}, right-hand side`);sysB.push(b);last.appendChild(b);row.appendChild(last);eqs.appendChild(row)}
+  const m=getVals("matrix");setVals(m.a,m.b);          // fill the equation rows from the matrix boxes
+  showPrompt()}
+sizeSel.onchange=()=>buildGrid(null);
+// Randomize: numbers between the range boxes, whole numbers or one decimal. "Always invertible" keeps drawing
+// matrices until the determinant is not 0 (300 tries), so the inverse exists.
+let narrow=false;
+function rndPick(){let lo=Math.round(+$("rmin").value),hi=Math.round(+$("rmax").value);
+  if(!isFinite(lo))lo=-9;if(!isFinite(hi))hi=9;if(lo>hi)[lo,hi]=[hi,lo];const d=$("rdec").checked;
+  return()=>{const x=lo+Math.random()*(hi-lo);return d?String(Math.round(x*10)/10):String(Math.round(x))}}
+function randomMatrix(n){const p=rndPick();let v;narrow=false;
+  for(let t=0;t<300;t++){v=Array.from({length:n*n},p);if(!$("rinv").checked)return v;
+    if(!isZero(det(Array.from({length:n},(_,i)=>v.slice(i*n,i*n+n).map(parseNum)))))return v}
+  narrow=true;return v}
+const randomVec=n=>Array.from({length:n},rndPick());
+$("example").onclick=()=>{const n=+sizeSel.value;buildGrid(randomMatrix(n),randomVec(n));
+  if(narrow)msg.textContent="That range is too narrow to make an invertible matrix. Widen it or untick Always invertible."};
+$("hasb").onchange=()=>{layout();stale()};
+$("clear").onclick=()=>buildGrid(null);
+$("dec").onchange=e=>{dec=e.target.checked;save();if(solved)compute()};
+$("solve").onclick=compute;
+$("bask").onchange=()=>{save();if(solved)compute()};   // show or hide the basket method right away
+
+/* choosing a cofactor shows how it is built, and marks its row and column in the input */
+// pick(i,j) is what happens when a cofactor is hovered or clicked: it marks row i and column j in the input boxes
+// (pink = deleted, sage = kept minor) and writes how that minor and cofactor are worked out
+// onLine(r,c): is cell (r,c) on the row or column the determinant is expanded along? (ex = "r0" is row 1, "c2" is column 3)
+const onLine=(r,c)=>ex[0]==="r"?r===+ex.slice(1):c===+ex.slice(1);
+function pick(i,j){
+  if(!S)return;sel=[i,j];const n=S.n;
+  [...grid.children,...sysA].forEach((el,k)=>{k%=n*n;const r=Math.floor(k/n),c=k%n;el.className=(r===i&&c===j?"p":r===i||c===j?"x":"k")+(onLine(r,c)?" e":"")});   // " e" = framed: this is the expansion line
+  out.querySelectorAll(".cof button").forEach(b=>{b.setAttribute("aria-pressed",+b.dataset.i===i&&+b.dataset.j===j);b.classList.toggle("e",onLine(+b.dataset.i,+b.dataset.j))});
+  const m=minorMat(S.A,i,j),dm=S.M[i][j],k=m.length,t=`${i+1}${j+1}`;
+  const work=k===1?"":k===2?`${paren(m[0][0])}·${paren(m[1][1])} − ${paren(m[0][1])}·${paren(m[1][0])} = `:"";
+  $("detail").innerHTML=`<b>C<sub>${t}</sub></b>: delete row ${i+1} and column ${j+1} of A (pink). What is left (sage) is the minor M<sub>${t}</sub>.
+  <div class="eq">M<sub>${t}</sub> = ${matHTML(m)} det = ${work}<b>${html(dm)}</b></div>
+  <div class="eq">C<sub>${t}</sub> = (−1)<sup>${i+j+2}</sup> · ${paren(dm)} = <b>${html(S.C[i][j])}</b></div>`}
+out.addEventListener("click",e=>{const b=e.target.closest(".cof button");if(b)pick(+b.dataset.i,+b.dataset.j)});
+out.addEventListener("mouseover",e=>{const b=e.target.closest(".cof button");if(b)pick(+b.dataset.i,+b.dataset.j)});
+out.addEventListener("change",e=>{if(e.target.id==="exp"){ex=e.target.value;compute()}});
+
+/* basket method: the quick determinant for 2×2 and 3×3 */
+// 3×3: write the first two columns again to the right of A. Add the three products along the diagonals going down,
+// subtract the three products along the diagonals going up. (a-numbers are 1-based, like a₁₁.)
+const ADD3=[[[0,0],[1,1],[2,2]],[[0,1],[1,2],[2,0]],[[0,2],[1,0],[2,1]]];
+const SUB3=[[[2,0],[1,1],[0,2]],[[2,1],[1,2],[0,0]],[[2,2],[1,0],[0,1]]];
+const SUBS="₀₁₂₃₄₅₆₇₈₉";   // subscript digits, used to build labels like a₁₁
+function basketHTML(A,d){
+  const n=A.length,nm=c=>"a"+c.map(([i,j])=>SUBS[i+1]+SUBS[j+1]).join("a");
+  if(n===2){const p=mul(A[0][0],A[1][1]),q=mul(A[0][1],A[1][0]);
+    return `<h3>Basket method for 2×2: multiply the main diagonal, subtract the other diagonal</h3>
+    <div class="eq scroll">|A| = a₁₁a₂₂ − a₁₂a₂₁ = ${paren(A[0][0])}·${paren(A[1][1])} − ${paren(A[0][1])}·${paren(A[1][0])} = ${html(p)} − ${paren(q)} = <b>${html(add(p,neg(q)))}</b></div>`}
+  if(n!==3)return `<p class="hint">The basket method only works for 2×2 and 3×3 matrices, so this size uses cofactor expansion below.</p>`;
+  const prod=c=>c.map(([i,j])=>A[i][j]).reduce(mul),pa=ADD3.map(prod),ps=SUB3.map(prod);
+  const sum=L=>L.reduce(add,ZERO),total=add(sum(pa),neg(sum(ps)));
+  const line=(c,p,cls)=>`<tr><td class="${cls}">${nm(c)}</td><td class="${cls}">${c.map(([i,j])=>paren(A[i][j])).join("·")} = ${html(p)}</td></tr>`;
+  const basket=`<div class="mat" style="grid-template-columns:repeat(5,auto)">${A.map(r=>[...r,r[0],r[1]].map((x,c)=>`<span${c>2?' class="rep"':""}>${html(x)}</span>`).join("")).join("")}</div>`;
+  return `<h3>Basket method for 3×3: repeat the first two columns, add three products, subtract three products</h3>
+  <div class="scroll"><div class="eq">${basket}</div></div>
+  <div class="scroll"><table><thead><tr><th>Add these three</th><th>Product</th></tr></thead><tbody>${ADD3.map((c,k)=>line(c,pa[k],"add")).join("")}</tbody></table>
+  <table style="margin-top:12.8px"><thead><tr><th>Subtract these three</th><th>Product</th></tr></thead><tbody>${SUB3.map((c,k)=>line(c,ps[k],"sub")).join("")}</tbody></table></div>
+  <div class="eq scroll">|A| = ${html(sum(pa))} − ${paren(sum(ps))} = <b>${html(total)}</b></div>
+  <p class="hint">${eq(total,d)?"The basket method and the cofactor expansion below give the same determinant.":"The two methods disagree. This should never happen."}</p>`}
+
+/* main computation */
+// compute() is the Solve button. In order: read the boxes -> minors M -> cofactors C -> adjugate -> determinant
+// (basket method + expansion along the chosen row or column) -> inverse -> verification -> optional Ax = b.
+// Every step is built as an HTML string in "h" and written into the page at the very end.
+function compute(){
+  const n=+sizeSel.value;msg.textContent="";let A;save();
+  let Bv=null;
+  try{const g=getVals(curView),v=g.a.map(parseNum);A=Array.from({length:n},(_,i)=>v.slice(i*n,i*n+n));   // read from whichever view is on show
+    if($("hasb").checked)Bv=g.b.map(parseNum)}
+  catch(e){msg.textContent=e.message;return}
+  solved=true;
+
+  const M=A.map((r,i)=>r.map((_,j)=>det(minorMat(A,i,j))));            // minors
+  const C=M.map((r,i)=>r.map((m,j)=>(i+j)%2?neg(m):m));                 // cofactors: minor with its sign
+  const adj=transpose(C);
+  // expansion along any row or column gives the same determinant
+  const line=(kind,k)=>A.map((_,t)=>kind==="r"?[k,t]:[t,k]);
+  const sum=(kind,k)=>line(kind,k).reduce((s,[i,j])=>add(s,mul(A[i][j],C[i][j])),ZERO);
+  if(+ex.slice(1)>=n)ex="r0";
+  const kind=ex[0],at=+ex.slice(1),d=sum(kind,at),terms=line(kind,at);
+  const allSame=[...Array(n).keys()].every(k=>eq(sum("r",k),d)&&eq(sum("c",k),d));
+  S={A,C,M,n};
+  const basket=$("bask").checked?basketHTML(A,d):"";   // the basket method is an option (tick box)
+  const opts=["r","c"].flatMap(q=>[...Array(n).keys()].map(k=>`<option value="${q}${k}"${ex===q+k?" selected":""}>${q==="r"?"Row":"Column"} ${k+1}</option>`)).join("");
+  const rows=terms.map(([i,j])=>`<tr><td>C<sub>${i+1}${j+1}</sub> = ${html(C[i][j])}</td><td>${paren(A[i][j])} · ${paren(C[i][j])} = ${html(mul(A[i][j],C[i][j]))}</td></tr>`).join("");
+  const eqn=terms.map(([i,j])=>`${paren(A[i][j])}·${paren(C[i][j])}`).join(" + ");
+  const inv0=!isZero(d);
+
+  let h=`<div class="summary card"><span class="det">det(A) = ${html(d)}</span><span class="chip ${inv0?"ok":"bad"}">${inv0?"Invertible":"Singular"}</span></div>`;
+  h+=`<section class="card step" aria-labelledby="o1"><div class="num" aria-hidden="true">1</div><div>
+  <h2 id="o1">Determinant, cofactors and adj(A)</h2>
+  ${basket}
+  <h3>Cofactor expansion: the determinant along <select id="exp" aria-label="Expansion line">${opts}</select></h3>
+  <p class="hint">This ${kind==="r"?"row":"column"} is framed in plum in your matrix A (left) and in the cofactor matrix C below.</p>
+  <div class="scroll"><table><thead><tr><th>Cofactor</th><th>Term a<sub>ij</sub>·C<sub>ij</sub></th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="eq scroll">det(A) = ${eqn} = <b>${html(d)}</b></div>
+  <p class="hint">${allSame?"Checked: every row and every column gives this same value.":"Rows and columns disagree. This should never happen."}</p>
+  <h3>Minors: M<sub>ij</sub> is the determinant of the matrix left after deleting row i and column j of A</h3>
+  <div class="scroll"><div class="eq"><span>M =</span>${matHTML(M)}</div></div>
+  <h3>Cofactor matrix C</h3>
+  <p class="hint">C<sub>ij</sub> = (−1)<sup>i+j</sup>·M<sub>ij</sub>: sage cells keep the sign of the minor, pink cells flip it. Hover or select a cell to see how it is built.</p>
+  <div class="scroll"><div class="eq"><span>C =</span>${matHTML(C,true)}</div></div>
+  <div class="detail" id="detail"></div>
+  <h3>Adjugate: adj(A) = Cᵀ (rows and columns of C swapped)</h3>
+  <div class="scroll"><div class="eq"><span>adj(A) =</span>${matHTML(adj)}</div></div></div></section>`;
+
+  // Step 4 (only with "= b"): the system written out, then solved with x = A⁻¹b (A⁻¹ on the left of b)
+  const nm=["x","y","z","w","v"];
+  const term=(a,k,first)=>{if(isZero(a))return"";const m=a.n<0n?neg(a):a,body=(eq(m,ONE)?"":html(m))+nm[k];
+    return first?(a.n<0n?"−":"")+body:(a.n<0n?" − ":" + ")+body};
+  const sysHTML=inv=>{if(!Bv)return"";
+    const lines=A.map((r,i)=>{let t="",f=true;r.forEach((a,k)=>{const x=term(a,k,f);if(x){t+=x;f=false}});return`<div>${t||"0"} = ${html(Bv[i])}</div>`}).join("");
+    const head=`<section class="card step" aria-labelledby="o4"><div class="num" aria-hidden="true">4</div><div><h2 id="o4">Solve Ax = b</h2><div class="eq" style="display:block">${lines}</div>`;
+    if(!inv)return head+`<div class="verdict bad">A⁻¹ does not exist, so x = A⁻¹b cannot be used. This system has no unique solution.</div></div></section>`;
+    const xv=inv.map(r=>r.reduce((s,v,k)=>add(s,mul(v,Bv[k])),ZERO)),
+      ok=A.every((r,i)=>eq(r.reduce((s,a,k)=>add(s,mul(a,xv[k])),ZERO),Bv[i]));
+    return head+`<p>Multiply A⁻¹ on the left of b: x = A⁻¹b.</p>
+    <div class="scroll"><div class="eq"><span>x = A⁻¹b =</span>${matHTML(inv)}${matHTML(Bv.map(b=>[b]))}<span>=</span>${matHTML(xv.map(x=>[x]))}</div></div>
+    <div class="eq" style="display:block">${xv.map((x,i)=>`<div>${nm[i]} = ${inv[i].map((v,k)=>`${paren(v)}·${paren(Bv[k])}`).join(" + ")} = <b>${html(x)}</b></div>`).join("")}</div>
+    <div class="verdict ${ok?"ok":"bad"}">${ok?"Verified. Putting these values back into every equation gives b.":"Not verified. A · x is not b."}</div></div></section>`};
+  const I=identity(n),isI=X=>X.every((r,i)=>r.every((x,j)=>eq(x,I[i][j])));
+  const badge=ok=>ok?`<span class="tick">Equals I</span>`:`<span class="cross">Not equal to I</span>`;
+  if(!inv0){
+    const R=multiply(A,adj),Z=R.every(r=>r.every(isZero));
+    h+=`<section class="card step" aria-labelledby="o2"><div class="num" aria-hidden="true">2</div><div><h2 id="o2">Inverse</h2>
+    <div class="verdict bad">det(A) = 0, so A is singular and A⁻¹ does not exist. Change an entry so the determinant is not 0.</div></div></section>
+    <section class="card step" aria-labelledby="o3"><div class="num" aria-hidden="true">3</div><div><h2 id="o3">Verification</h2>
+    <p>There is no inverse to verify, but A · adj(A) = det(A) · I still holds. Here det(A) = 0, so the product must be the zero matrix.</p>
+    <div class="scroll"><div class="eq"><span>A · adj(A) =</span>${matHTML(R)}</div></div>
+    <div class="verdict ${Z?"ok":"bad"}">${Z?"Verified. A · adj(A) is the zero matrix.":"Not verified. A · adj(A) is not the zero matrix."}</div></div></section>`;
+    h+=sysHTML(null);out.innerHTML=h;pick(sel[0]<n?sel[0]:0,sel[1]<n?sel[1]:0);return}
+
+  const inv=adj.map(r=>r.map(x=>div(x,d)));
+  h+=`<section class="card step" aria-labelledby="o2"><div class="num" aria-hidden="true">2</div><div><h2 id="o2">Inverse</h2>
+  <p>A⁻¹ = adj(A) / det(A), so every entry of adj(A) is divided by ${paren(d)}.</p>
+  <div class="scroll"><div class="eq"><span>A⁻¹ = ${html(div(ONE,d))} ·</span>${matHTML(adj)}</div></div>
+  <div class="scroll"><div class="eq"><span>A⁻¹ =</span>${matHTML(inv)}</div></div></div></section>`;
+  const P=multiply(A,inv),Q=multiply(inv,A),okP=isI(P),okQ=isI(Q);
+  h+=`<section class="card step" aria-labelledby="o3"><div class="num" aria-hidden="true">3</div><div><h2 id="o3">Verification</h2>
+  <p>The program checks its own answer: a matrix and its inverse must multiply to the identity matrix in both orders.</p>
+  <div class="scroll"><div class="eq"><span>A · A⁻¹ =</span>${matHTML(P)}${badge(okP)}</div></div>
+  <div class="scroll"><div class="eq"><span>A⁻¹ · A =</span>${matHTML(Q)}${badge(okQ)}</div></div>
+  <div class="verdict ${okP&&okQ?"ok":"bad"}">${okP&&okQ?`Verified. Both products equal the ${n}×${n} identity matrix, so A⁻¹ is the inverse of A.`:"Not verified. A product differs from the identity matrix."}</div></div></section>`;
+  h+=sysHTML(inv);out.innerHTML=h;pick(sel[0]<n?sel[0]:0,sel[1]<n?sel[1]:0)}
+
+/* light / dark, and start-up */
+const root=document.documentElement;
+try{const t=localStorage.getItem("mc11-theme");if(t)root.dataset.theme=t}catch(e){}
+$("theme").onclick=()=>{const dark=(root.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"))==="dark";
+  root.dataset.theme=dark?"light":"dark";try{localStorage.setItem("mc11-theme",root.dataset.theme)}catch(e){}};
+/* gag: inverse the whole page, and put it back */
+// The A⁻¹ button adds the class "inversed" to the page and the CSS above does the rest. Pressing the button again,
+// or the Esc key, takes the class off. It is not saved, so reloading the page also puts everything back.
+const gagBtn=$("gag");
+function setInversed(on){
+  root.classList.toggle("inversed",on);
+  gagBtn.textContent=on?"Put it back":"A⁻¹ the page";
+  window.scrollTo(0,on?document.documentElement.scrollHeight:0);   // upside down: the top of the page is now at the bottom
+}
+gagBtn.onclick=()=>setInversed(!root.classList.contains("inversed"));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&root.classList.contains("inversed"))setInversed(false)});
+
+// start-up: restore the matrix and choices saved last time, otherwise start from a random invertible 3×3
+let saved=null;try{saved=JSON.parse(localStorage.getItem("mc11"))}catch(e){}
+if(saved&&saved.n>=2&&saved.n<=5&&Array.isArray(saved.v)&&saved.v.length===saved.n*saved.n){
+  sizeSel.value=saved.n;dec=!!saved.dec;$("dec").checked=dec;if(/^[rc]\d$/.test(saved.ex))ex=saved.ex;
+  $("hasb").checked=!!saved.hasb;if(saved.view==="system"){$("vsys").checked=true;$("vmat").checked=false;curView="system"}$("bask").checked=saved.bask!==false;$("bwrap").hidden=!saved.hasb;$("rdec").checked=!!saved.rdec;$("rinv").checked=saved.rinv!==false;
+  if(saved.rmin!==undefined)$("rmin").value=String(saved.rmin);if(saved.rmax!==undefined)$("rmax").value=String(saved.rmax);
+  buildGrid(saved.v.map(String),Array.isArray(saved.b)&&saved.b.length===saved.n?saved.b.map(String):null)}
+else buildGrid(randomMatrix(3),randomVec(3));
+layout();
+</script>
+</body>
+</html>
